@@ -1,0 +1,234 @@
+<!--
+============================================================
+🧠 order-service/pom.xml — Maven Build Configuration
+============================================================
+
+This file defines:
+  - What dependencies the service needs (Kafka, Avro, Spring Boot, etc.)
+  - Which plugins to use to build and package it
+  - How to generate Java classes from .avsc Avro schemas
+
+Think of this like a recipe or blueprint for building your
+“Order Service” microservice in a consistent, repeatable way.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+  <!-- Always 4.0.0 for Maven projects -->
+  <modelVersion>4.0.0</modelVersion>
+
+
+  <!--
+  ============================================================
+  🧩 Parent — Spring Boot Starter Parent
+  This imports Spring Boot’s default versions for dependencies
+  and plugins, saving you from managing them manually.
+  Think of it as inheriting a pre-configured setup.
+  -->
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.1</version>
+    <relativePath/>
+  </parent>
+
+
+  <!--
+  ============================================================
+  🏷️ Project Identity (Maven coordinates)
+  These define how this service will be identified within
+  your ecosystem or dependency graph.
+  -->
+  <groupId>com.example</groupId>
+  <artifactId>order-service</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+
+  <!--
+  ============================================================
+  ⚙️ Project Properties
+  Shared constants for compiler, dependency versions, etc.
+  -->
+  <properties>
+    <!-- Set Java language version -->
+    <java.version>17</java.version>
+    <maven.compiler.release>17</maven.compiler.release>
+
+    <!-- File encoding (important for cross-platform builds) -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Library versions -->
+    <confluent.version>7.7.0</confluent.version>   <!-- For Schema Registry -->
+    <avro.version>1.11.3</avro.version>           <!-- For Avro codegen -->
+
+    <!-- Entry point class for Spring Boot -->
+    <start-class>com.example.order.OrderServiceApplication</start-class>
+  </properties>
+
+
+  <!--
+  ============================================================
+  📦 Repositories
+  Defines where Maven should look for dependencies.
+  We use:
+    - Maven Central for standard Java/Spring libs.
+    - Confluent’s repo for Kafka Avro Serializer.
+  -->
+  <repositories>
+    <repository>
+      <id>central</id>
+      <url>https://repo.maven.apache.org/maven2/</url>
+    </repository>
+    <repository>
+      <id>confluent</id>
+      <url>https://packages.confluent.io/maven/</url>
+    </repository>
+  </repositories>
+
+
+  <!--
+  ============================================================
+  📚 Dependencies
+  List of libraries your service uses at compile or runtime.
+  -->
+  <dependencies>
+
+    <!-- 🌐 Spring Boot Web Starter:
+         Adds embedded Tomcat + REST controllers support.
+         Lets your service expose HTTP endpoints. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <!-- ⚡ Spring Kafka:
+         Simplifies Kafka integration.
+         Gives you KafkaTemplate (producer) and @KafkaListener (consumer). -->
+    <dependency>
+      <groupId>org.springframework.kafka</groupId>
+      <artifactId>spring-kafka</artifactId>
+    </dependency>
+
+    <!-- 🧬 Confluent Kafka Avro Serializer:
+         Converts Java objects into Avro binary data.
+         Integrates with Schema Registry to validate schema. -->
+    <dependency>
+      <groupId>io.confluent</groupId>
+      <artifactId>kafka-avro-serializer</artifactId>
+      <version>${confluent.version}</version>
+    </dependency>
+
+    <!-- 📄 Apache Avro Runtime:
+         Needed to work with generated Avro Java classes
+         (like OrderCreated, PaymentResult). -->
+    <dependency>
+      <groupId>org.apache.avro</groupId>
+      <artifactId>avro</artifactId>
+      <version>${avro.version}</version>
+    </dependency>
+
+    <!-- 💓 Spring Boot Actuator:
+         Provides health checks and metrics endpoints.
+         Useful for monitoring microservices in production. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
+  </dependencies>
+
+
+  <!--
+  ============================================================
+  🧱 Build Configuration
+  Tells Maven how to compile, generate, and package the app.
+  -->
+  <build>
+    <plugins>
+
+      <!-- ⚙️ Java Compiler Plugin:
+           Controls Java version and encoding. -->
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <release>${maven.compiler.release}</release>
+          <encoding>${project.build.sourceEncoding}</encoding>
+        </configuration>
+      </plugin>
+
+
+      <!-- 🚀 Spring Boot Maven Plugin:
+           Packages everything into a single runnable JAR.
+           Also enables `mvn spring-boot:run`. -->
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <!-- Defines which class has the main() entry point -->
+          <mainClass>${start-class}</mainClass>
+        </configuration>
+      </plugin>
+
+
+      <!-- 🧬 Avro Maven Plugin:
+           Auto-generates Java classes from Avro schemas (.avsc).
+           Example:
+             src/main/avro/OrderCreated.avsc ➜
+             target/generated-sources/avro/com/example/avro/OrderCreated.java -->
+      <plugin>
+        <groupId>org.apache.avro</groupId>
+        <artifactId>avro-maven-plugin</artifactId>
+        <version>${avro.version}</version>
+        <executions>
+          <execution>
+            <!-- Run before compilation -->
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>schema</goal>
+            </goals>
+            <configuration>
+              <!-- Input directory: where .avsc files live -->
+              <sourceDirectory>${project.basedir}/src/main/avro</sourceDirectory>
+
+              <!-- Output directory for generated .java files -->
+              <outputDirectory>${project.basedir}/target/generated-sources/avro</outputDirectory>
+
+              <!-- Makes Avro generate Strings as java.lang.String,
+                   not Utf8 objects — easier for coding. -->
+              <stringType>String</stringType>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+
+      <!-- 🧱 Build Helper Plugin:
+           Adds generated Avro source folder to the classpath.
+           Without this, your generated Java classes won’t be compiled.
+           Think of it as “linking” the auto-generated code into your build. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>add-avro-sources</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <!-- Path to the folder created by Avro plugin -->
+                <source>${project.basedir}/target/generated-sources/avro</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+    </plugins>
+  </build>
+</project>

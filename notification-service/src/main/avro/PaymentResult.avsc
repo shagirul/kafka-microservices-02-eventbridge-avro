@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "PaymentResult",
+  "namespace": "com.example.avro",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "status",  "type": {"type":"enum","name":"PaymentStatus","symbols":["SUCCESS","FAILED"]}},
+    {"name": "reason",  "type": ["null","string"], "default": null}
+  ]
+}
